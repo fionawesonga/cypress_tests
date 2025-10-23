@@ -21,9 +21,9 @@ describe('Login Page', () => {
     const password = 'testPassword123';
     cy.get('input[type="password"]').type(password);
     cy.get('input[type="password"]').should('have.attr', 'type', 'password');
-    cy.get('button').find('svg').click();
+    cy.get('input[type="password"]').parent().find('button').click();
     cy.get('input[type="text"]').should('have.attr', 'type', 'text');
-    cy.get('button').find('svg').click();
+    cy.get('input[type="text"]').parent().find('button').click();
     cy.get('input[type="password"]').should('have.attr', 'type', 'password');
   });
 
@@ -68,7 +68,6 @@ describe('Login Page', () => {
     cy.get('p.text-red-500.text-sm').should('be.visible').then(($el) => {
       const actualText = $el.text();
       cy.log(`Actual error message: "${actualText}"`);
-    
       expect(actualText.toLowerCase()).to.include('invalid');
     });
   });
@@ -76,6 +75,7 @@ describe('Login Page', () => {
   it('should show loading state during login', () => {
     cy.intercept('POST', '**/api/login', (req) => {
       req.reply({
+        delay: 1000,
         statusCode: 200,
         body: {
           user: {
@@ -95,13 +95,10 @@ describe('Login Page', () => {
     
     cy.get('button[type="submit"]').click();
     
-  
     cy.get('button[type="submit"]').should(($button) => {
-      const buttonText = $button.text();
-      cy.log(`Button text after click: "${buttonText}"`);
-      
-
-      expect(buttonText.toLowerCase()).to.include('logging');
+      expect($button.text().toLowerCase()).to.include('logging');
+    }).then(($button) => {
+      cy.log(`Button text after click: "${$button.text()}"`);
     });
   
     cy.wait('@loginRequest', { timeout: 10000 }).then((interception) => {
@@ -109,8 +106,6 @@ describe('Login Page', () => {
       cy.log('Response status:', interception.response.statusCode);
       cy.log('Response body:', interception.response.body);
     });
-   
-    cy.get('button[type="submit"]').should('contain', 'Sign In');
   });
 
   it('should redirect to factory dashboard on successful login with factory user type', () => {

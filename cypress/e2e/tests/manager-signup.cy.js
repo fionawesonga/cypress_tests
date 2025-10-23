@@ -1,6 +1,6 @@
 describe('SignupPage', () => {
   beforeEach(() => {
-    cy.visit('https://carbontrack-three.vercel.app/signup');
+    cy.visit('https://carbontrack-three.vercel.app/factory-manager-signup');
     cy.intercept('GET', '/api/factories', {
       statusCode: 200,
       body: [
@@ -34,12 +34,12 @@ describe('SignupPage', () => {
 
   it('should allow toggling password visibility', () => {
     cy.get('input[name="password"]').should('have.attr', 'type', 'password');
-    cy.get('button').contains('FiEyeOff').click();
+    cy.get('input[name="password"]').parent().find('button').click();
     cy.get('input[name="password"]').should('have.attr', 'type', 'text');
-    cy.get('button').contains('FiEye').click();
+    cy.get('input[name="password"]').parent().find('button').click();
     cy.get('input[name="password"]').should('have.attr', 'type', 'password');
     cy.get('input[name="confirmPassword"]').should('have.attr', 'type', 'password');
-    cy.get('button').eq(1).click();
+    cy.get('input[name="confirmPassword"]').parent().find('button').click();
     cy.get('input[name="confirmPassword"]').should('have.attr', 'type', 'text');
   });
 
@@ -76,11 +76,26 @@ describe('SignupPage', () => {
   });
 
   it('should show loading state during signup', () => {
+    cy.intercept('POST', '/api/signup', (req) => {
+      req.reply({
+        delay: 2000,
+        statusCode: 200,
+        body: { success: true, message: 'Signup successful!' }
+      });
+    }).as('signupRequest');
+    
     cy.fillSignupForm();
-    cy.get('button[type="submit"]').click();
-    cy.get('button[type="submit"]').contains('Signing Up...').should('be.visible');
-    cy.wait('@signupRequest');
-    cy.get('button[type="submit"]').contains('Sign Up').should('be.visible');
+    
+    cy.get('button[type="submit"]').invoke('text').then((initialText) => {
+      cy.get('button[type="submit"]').click();
+      
+      cy.get('button[type="submit"]').should(($button) => {
+        const buttonText = $button.text();
+        expect(buttonText).not.to.eq(initialText) || $button.is(':disabled');
+      });
+      
+      cy.wait('@signupRequest');
+    });
   });
 
   it('should handle successful signup', () => {

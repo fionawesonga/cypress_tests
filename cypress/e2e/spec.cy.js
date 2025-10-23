@@ -4,4 +4,3 @@ describe('template spec', () => {
   })
 })
 
-//#signup
